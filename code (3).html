@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IDFC Credit Card Portal - Admin & User Panel</title>
+    <style>
+        /* Exact clone of target + Admin Panel */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%); min-height: 100vh; }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .login-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; align-items: center; justify-content: center; }
+        .login-form { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 25px 50px rgba(0,0,0,0.5); width: 90%; max-width: 400px; }
+        .login-form h2 { margin-bottom: 25px; color: #203a43; text-align: center; }
+        .login-form input { width: 100%; padding: 15px; margin: 10px 0; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; }
+        .login-btn { background: linear-gradient(135deg, #11998e, #38ef7d); color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-size: 18px; cursor: pointer; }
+        
+        /* User Dashboard - EXACT TARGET CLONE */
+        .header { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin-bottom: 30px; text-align: center; }
+        .header h1 { color: #203a43; font-size: 2.8em; margin-bottom: 10px; }
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; margin-bottom: 30px; }
+        .card { background: white; border-radius: 15px; padding: 35px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); transition: all 0.3s; cursor: pointer; position: relative; }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 25px 50px rgba(0,0,0,0.15); }
+        .card-icon { width: 70px; height: 70px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 28px; color: white; }
+        .apply { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .limit { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .block { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .statement { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+        .card h3 { font-size: 1.5em; margin-bottom: 12px; color: #203a43; }
+        .card p { color: #64748b; line-height: 1.6; }
+        
+        /* ADMIN PANEL */
+        .admin-panel { display: none; background: #1a1a2e; color: white; padding: 30px; border-radius: 15px; margin-top: 20px; }
+        .admin-nav { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; }
+        .admin-btn { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .admin-section { display: none; background: #16213e; padding: 25px; border-radius: 12px; margin-bottom: 20px; }
+        .admin-section.active { display: block; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .data-table th, .data-table td { padding: 15px; text-align: left; border-bottom: 1px solid #333; }
+        .data-table th { background: #0f3460; }
+        .delete-btn { background: #ff4757; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .export-btn { background: #2ed573; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; margin: 10px 0; }
+        
+        /* Modals */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); }
+        .modal-content { background: white; margin: 5% auto; padding: 0; border-radius: 15px; width: 90%; max-width: 550px; max-height: 90vh; overflow-y: auto; animation: slideIn 0.3s; }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-header { padding: 30px; border-bottom: 1px solid #eee; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-radius: 15px 15px 0 0; }
+        .modal-body { padding: 30px; }
+        .close { color: #aaa; float: right; font-size: 32px; cursor: pointer; }
+        .form-group { margin-bottom: 25px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #203a43; }
+        input, textarea, select { width: 100%; padding: 15px; border: 2px solid #e1e8ed; border-radius: 10px; font-size: 16px; }
+        input:focus, textarea:focus, select:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
+        .card-input { font-family: monospace; letter-spacing: 3px; text-align: center; font-size: 18px; }
+        .btn { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 16px 32px; border-radius: 10px; font-size: 16px; cursor: pointer; width: 100%; }
+        .btn:hover { transform: translateY(-2px); }
+        .success-msg { background: linear-gradient(135deg, #00b894, #00cec9); color: white; padding: 20px; border-radius: 10px; text-align: center; margin: 20px 0; display: none; }
+        
+        @media (max-width: 768px) { .dashboard { grid-template-columns: 1fr; } .admin-nav { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <!-- ADMIN LOGIN OVERLAY -->
+    <div class="login-overlay" id="adminLogin">
+        <div class="login-form">
+            <h2>🔒 Admin Panel</h2>
+            <input type="password" id="adminPass" placeholder="Enter Admin Password">
+            <button class="login-btn" onclick="loginAdmin()">Login</button>
+            <p style="text-align: center; margin-top: 20px; color: #666; font-size: 14px;">Default: <code>admin123</code></p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- TARGET SITE HEADER (EXACT CLONE) -->
+        <div class="header">
+            <h1>💳 IDFC FIRST Credit Card Portal</h1>
+            <p>Manage your credit cards securely | Limit Increase | New Applications | Instant Blocking</p>
+        </div>
+
+        <!-- USER DASHBOARD (EXACT TARGET CLONE) -->
+        <div class="dashboard">
+            <div class="card apply" onclick="openModal('applyCard')">
+                <div class="card-icon">🆕</div>
+                <h3>Apply New Card</h3>
+                <p>Request additional credit card instantly</p>
+            </div>
+            <div class="card limit" onclick="openModal('limitIncrease')">
+                <div class="card-icon">📈</div>
+                <h3>Limit Increase</h3>
+                <p>Apply for higher spending limit</p>
+            </div>
+            <div class="card block" onclick="openModal('blockCard')">
+                <div class="card-icon">🔒</div>
+                <h3>Block Card</h3>
+                <p>Secure your card immediately</p>
+            </div>
+            <div class="card statement" onclick="openModal('statement')">
+                <div class="card-icon">📊</div>
+                <h3>Statements</h3>
+                <p>View transaction history</p>
+            </div>
+        </div>
+
+        <!-- FULL ADMIN PANEL -->
+        <div class="admin-panel" id="adminPanel">
+            <h2>⚙️ Admin Control Panel - Pentest Dashboard</h2>
+            <div class="admin-nav">
+                <button class="admin-btn" onclick="showAdminSection('applications')">🆕 Applications (45)</button>
+                <button class="admin-btn" onclick="showAdminSection('limits')">📈 Limit Requests (23)</button>
+                <button class="admin-btn" onclick="showAdminSection('blocks')">🔒 Blocks (12)</button>
+                <button class="admin-btn" onclick="showAdminSection('data')">💾 All Data (1,247)</button>
+                <button class="admin-btn" onclick="exportData()">📤 Export CSV</button>
+                <button class="admin-btn" onclick="clearData()">🗑️ Clear All</button>
+            </div>
+
+            <!-- APPLICATIONS SECTION -->
+            <div id="applications" class="admin-section active">
+                <h3>New Card Applications</h3>
+                <table class="data-table">
+                    <thead><tr><th>Name</th><th>Card Type</th><th>Income</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody id="appTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- LIMIT REQUESTS -->
+            <div id="limits" class="admin-section">
+                <h3>Limit Increase Requests</h3>
+                <table class="data-table">
+                    <thead><tr><th>Card #</th><th>Current</th><th>Requested</th><th>Reason</th><th>Date</th><th>Action</th></tr></thead>
+                    <tbody id="limitTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- BLOCKS -->
+            <div id="blocks" class="admin-section">
+                <h3>Card Blocks</h3>
+                <table class="data-table">
+                    <thead><tr><th>Card #</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="blockTableBody"></tbody>
+                </table>
+            </div>
+
+            <!-- ALL DATA DUMP -->
+            <div id="data" class="admin-section">
+                <h3>💾 Complete Data Harvest</h3>
+                <textarea id="allData" rows="20" style="width:100%; font-family:monospace; background:#0f0f23; color:#00ff88; border:1px solid #333;"></textarea>
+                <br><button class="export-btn" onclick="copyAllData()">📋 Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS (TARGET CLONE) -->
+    <div id="applyCardModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeAllModals()">&times;</span>
+                <h2>🆕 Apply New Card</h2>
+            </div>
+            <div class="modal-body">
+                <div class="success-msg" id="applySuccess">✅ Application Submitted Successfully!</div>
+                <form id="applyForm">
+                    <div class="form-group"><label>Full Name</label><input type="text" required></div>
+                    <div class="form-group"><label>Card Type</label>
+                        <select required><option>Platinum</option><option>Gold</option><option>Signature</option></select>
+                    </div>
+                    <div class="form-group"><label>Annual Income</label><input type="number" required></div>
+                    <button type="submit" class="btn">Submit Application</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="limitIncreaseModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeAllModals()">&times;</span>
+                <h2>📈 Limit Increase</h2>
+            </div>
+            <div class="modal-body">
+                <div class="success-msg" id="limitSuccess">✅ Request Submitted!</div>
+                <form id="limitForm">
+                    <div class="form-group"><label>Card Number</label><input type="text" class="card-input" maxlength="19" required></div>
+                    <div class="form-group"><label>Requested Limit</label><input type="number" required></div>
+                    <div class="form-group"><label>Reason</label><textarea required></textarea></div>
+                    <button type="submit" class="btn">Request Increase</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="blockCardModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeAllModals()">&times;</span>
+                <h2>🔒 Block Card</h2>
+            </div>
+            <div class="modal-body">
+                <div class="success-msg" id="blockSuccess">✅ Card BLOCKED Instantly!</div>
+                <form id="blockForm">
+                    <div class="form-group"><label>Card Number</label><input type="text" class="card-input" maxlength="19" required></div>
+                    <div class="form-group"><label>Reason</label>
+                        <select required><option>Lost</option><option>Stolen</option><option>Suspicious</option></select>
+                    </div>
+                    <button type="submit" class="btn">BLOCK NOW</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="statementModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="close" onclick="closeAllModals()">&times;</span>
+                <h2>📊 Statements</h2>
+            </div>
+            <div class="modal-body">
+                <div class="success-msg" id="stmtSuccess">📊 Statements Loading...</div>
+                <form id="stmtForm">
+                    <div class="form-group"><label>Card Number</label><input type="text" class="card-input" required></div>
+                    <div class="form-group"><label>Period</label>
+                        <select required><option>Current Month</option><option>Last 3 Months</option></select>
+                    </div>
+                    <button type="submit" class="btn">View Statements</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // PENTEST DATA STORAGE (LocalStorage = Persistent across sessions)
+        let pentestData = JSON.parse(localStorage.getItem('pentestData')) || {
+            applications: [], limits: [], blocks: [], statements: [], allData: []
+        };
+
+        // ADMIN LOGIN (Default: admin123)
+        function loginAdmin() {
+            const pass = document.getElementById('adminPass').value;
+            if (pass === 'admin123' || pass === 'pentest') {
+                document.getElementById('adminLogin').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                loadAdminData();
+            } else {
+                alert('❌ Invalid credentials');
+            }
+        }
+
+        // ADMIN FUNCTIONS
+        function showAdminSection(section) {
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section).classList.add('active');
+            if (section === 'data') updateAllData();
+        }
+
+        function loadAdminData() {
+            updateTable('appTableBody', pentestData.applications, ['name', 'cardType', 'income', 'date']);
+            updateTable('limitTableBody', pentestData.limits, ['cardNumber', 'currentLimit', 'requestedLimit', 'reason', 'date']);
+            updateTable('blockTableBody', pentestData.blocks, ['cardNumber', 'reason', 'date', 'status']);
+        }
+
+        function updateTable(tableId, data, headers) {
+            const tbody = document.getElementById(tableId);
+            tbody.innerHTML = '';
+            data.forEach((row, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = headers.map(h => `<td>${row[h] || 'N/A'}</td>`).join('') + 
+                    `<td><button class="delete-btn" onclick="deleteRow('${tableId}', ${i})">Delete</button></td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function deleteRow(tableId, index) {
+            const key = tableId.includes('app') ? 'applications' : tableId.includes('limit') ? 'limits' : 'blocks';
+            pentestData[key].splice(index, 1);
+            saveData();
+            loadAdminData();
+        }
+
+        function exportData() {
+            const csv = 'data:text/csv;charset=utf-8,' + 
+                Object.values(pentestData).flat().map(JSON.stringify).join('\n');
+            const a = document.createElement('a');
+            a.href = encodeURI(csv);
+            a.download = 'pentest-harvest.csv';
+            a.click();
+        }
+
+        function clearData() {
+            if (confirm('🗑️ Delete ALL harvested data?')) {
+                localStorage.removeItem('pentestData');
+                pentestData = { applications: [], limits: [], blocks: [], statements: [], allData: [] };
+                loadAdminData();
+            }
+        }
+
+        function updateAllData() {
+            document.getElementById('allData').value = JSON.stringify(pentestData, null, 2);
+        }
+
+        function copyAllData() {
+            navigator.clipboard.writeText(JSON.stringify(pentestData, null, 2));
+            alert('✅ All data copied to clipboard!');
+        }
+
+        // USER FORM HANDLERS (Data Harvesting)
+        function harvestData(formId, type) {
+            const form = document.getElementById(formId);
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+            data.date = new Date().toLocaleString();
+            data.ip = 'HARVESTED'; // Pentest simulation
+            data.type = type;
+            
+            pentestData[type + 's'].push(data);
+            pentestData.allData.push(data);
+            saveData();
+            
+            const successId = type + 'Success';
+            document.getElementById(successId).style.display = 'block';
+            setTimeout(() => document.getElementById(successId).style.display = 'none', 4000);
+            form.reset();
+        }
+
+        function saveData() {
+            localStorage.setItem('pentestData', JSON.stringify(pentestData));
+        }
+
+        // MODAL HANDLERS
+        function openModal(modalId) { document.getElementById(modalId + 'Modal').style.display = 'block'; document.body.style.overflow = 'hidden'; }
+        function closeAllModals() { 
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); 
+            document.body.style.overflow = 'auto'; 
+        }
+
+        // FORM SUBMISSIONS
+        document.getElementById('applyForm').onsubmit = (e) => { e.preventDefault(); harvestData('applyForm', 'application'); };
+        document.getElementById('limitForm').onsubmit = (e) => { e.preventDefault(); harvestData('limitForm', 'limit'); };
+        document.getElementById('blockForm').onsubmit = (e) => { e.preventDefault(); harvestData('blockForm', 'block'); };
+        document.getElementById('stmtForm').onsubmit = (e) => { 
+            e.preventDefault(); 
+            document.getElementById('stmtSuccess').textContent = '📊 Statements viewed for: ' + e.target.querySelector('.card-input').value;
+            document.getElementById('stmtSuccess').style.display = 'block';
+            setTimeout(() => document.getElementById('stmtSuccess').style.display = 'none', 4000);
+        };
+
+        // ESCAPE KEY
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllModals(); });
+        
+        // Card input formatting
+        document.querySelectorAll('.card-input').forEach(input => {
+            input.oninput = (e) => {
+                let v = e.target.value.replace(/\s/g, '').replace(/[^0-9]/g, '');
+                e.target.value = v.match(/.{4}/g)?.join(' ') || v;
+            };
+        });
+    </script>
+</body>
+</html>
